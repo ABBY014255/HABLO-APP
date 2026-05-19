@@ -1,0 +1,1293 @@
+import { useState, useEffect, useRef } from "react";
+
+// ─── TRANSLATIONS ────────────────────────────────────────────────────────────
+const T = {
+  en: {
+    appName: "HABLO",
+    tagline: "Your Sound. Your World.",
+    home: "Home", search: "Search", library: "Library", profile: "Profile", admin: "Admin",
+    featured: "Featured Releases", trending: "Trending Now", newReleases: "New Releases",
+    recentlyAdded: "Recently Added", artistSpotlight: "Artist Spotlight",
+    singles: "Singles", eps: "EPs", albums: "Albums",
+    loveSongs: "Love Songs", lifeSongs: "Life Songs", political: "Political",
+    motivation: "Motivation", gospel: "Gospel", sports: "Sports", other: "Other",
+    searchPlaceholder: "Search songs, albums, artists…",
+    favorites: "Favorites", downloads: "Downloads", history: "History", settings: "Settings",
+    language: "Language", darkMode: "Dark Mode",
+    adminPanel: "Admin Panel", uploadSong: "Upload Song", uploadEP: "Upload EP",
+    uploadAlbum: "Upload Album", manageUsers: "Manage Users", analytics: "Analytics",
+    notifications: "Push Notifications", banners: "Banner Mgmt",
+    nowPlaying: "Now Playing", queue: "Queue",
+    play: "Play", pause: "Pause", next: "Next", prev: "Previous",
+    shuffle: "Shuffle", repeat: "Repeat", download: "Download", share: "Share",
+    lyrics: "Lyrics", addFav: "Add to Favorites",
+    streams: "Total Streams", totalSongs: "Total Songs", users: "Users",
+    verified: "Verified Artist", welcomeBack: "Welcome back",
+    explore: "Explore", listenNow: "Listen Now",
+    uploadTitle: "Song Title", uploadCover: "Cover Image", uploadAudio: "Audio File",
+    uploadGenre: "Genre", uploadLyrics: "Lyrics", uploadLang: "Language",
+    uploadDate: "Release Date", submit: "Upload Now",
+    cancel: "Cancel", save: "Save", delete: "Delete", edit: "Edit",
+  },
+  sw: {
+    appName: "HABLO",
+    tagline: "Muziki Wako. Ulimwengu Wako.",
+    home: "Nyumbani", search: "Tafuta", library: "Maktaba", profile: "Wasifu", admin: "Msimamizi",
+    featured: "Matoleo Maalum", trending: "Inayopendwa Sasa", newReleases: "Matoleo Mapya",
+    recentlyAdded: "Iliongezwa Hivi Karibuni", artistSpotlight: "Msanii wa Wiki",
+    singles: "Singeli", eps: "EP", albums: "Albamu",
+    loveSongs: "Nyimbo za Mapenzi", lifeSongs: "Nyimbo za Maisha", political: "Nyimbo za Siasa",
+    motivation: "Motisha", gospel: "Injili", sports: "Michezo", other: "Nyingine",
+    searchPlaceholder: "Tafuta nyimbo, albamu, wasanii…",
+    favorites: "Vipendwa", downloads: "Vilivyopakuliwa", history: "Historia", settings: "Mipangilio",
+    language: "Lugha", darkMode: "Hali ya Giza",
+    adminPanel: "Dashibodi ya Msimamizi", uploadSong: "Pakia Wimbo", uploadEP: "Pakia EP",
+    uploadAlbum: "Pakia Albamu", manageUsers: "Simamia Watumiaji", analytics: "Takwimu",
+    notifications: "Arifa za Push", banners: "Usimamizi wa Bango",
+    nowPlaying: "Inachezwa Sasa", queue: "Foleni",
+    play: "Cheza", pause: "Simama", next: "Inayofuata", prev: "Iliyotangulia",
+    shuffle: "Changanya", repeat: "Rudia", download: "Pakua", share: "Shiriki",
+    lyrics: "Maneno ya Wimbo", addFav: "Ongeza kwenye Vipendwa",
+    streams: "Jumla ya Strimia", totalSongs: "Jumla ya Nyimbo", users: "Watumiaji",
+    verified: "Msanii Aliyethibitishwa", welcomeBack: "Karibu tena",
+    explore: "Chunguza", listenNow: "Sikiliza Sasa",
+    uploadTitle: "Kichwa cha Wimbo", uploadCover: "Picha ya Jalada", uploadAudio: "Faili la Sauti",
+    uploadGenre: "Aina", uploadLyrics: "Maneno", uploadLang: "Lugha",
+    uploadDate: "Tarehe ya Kutolewa", submit: "Pakia Sasa",
+    cancel: "Ghairi", save: "Hifadhi", delete: "Futa", edit: "Hariri",
+  }
+};
+
+// ─── MOCK DATA ────────────────────────────────────────────────────────────────
+const mockSongs = [
+  { id: 1, title: "Roho Yangu", artist: "HABLO", album: "Emotions", cover: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=300&h=300&fit=crop", duration: "3:42", genre: "Love Songs", type: "Single", streams: 128400, featured: true },
+  { id: 2, title: "Nguvu Za Maisha", artist: "HABLO", album: "Rise Up", cover: "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=300&h=300&fit=crop", duration: "4:15", genre: "Motivation", type: "Single", streams: 94200, featured: true },
+  { id: 3, title: "Afrika Yetu", artist: "HABLO", album: "Homeland EP", cover: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=300&h=300&fit=crop", duration: "5:01", genre: "Life Songs", type: "EP", streams: 203100, featured: true },
+  { id: 4, title: "Imani Yangu", artist: "HABLO", album: "Faith", cover: "https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?w=300&h=300&fit=crop", duration: "3:55", genre: "Gospel", type: "Single", streams: 76500, featured: false },
+  { id: 5, title: "Uchaguzi", artist: "HABLO", album: "Sauti Ya Watu", cover: "https://images.unsplash.com/photo-1470229538611-16ba8c7ffbd7?w=300&h=300&fit=crop", duration: "4:30", genre: "Political", type: "Album", streams: 115000, featured: false },
+  { id: 6, title: "Mpenzi Wangu", artist: "HABLO", album: "Love Chronicles", cover: "https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=300&h=300&fit=crop", duration: "3:28", genre: "Love Songs", type: "Single", streams: 88900, featured: false },
+  { id: 7, title: "Timu Yetu", artist: "HABLO", album: "Champions", cover: "https://images.unsplash.com/photo-1493676304819-0d7a8d026dcf?w=300&h=300&fit=crop", duration: "3:15", genre: "Sports", type: "Single", streams: 62300, featured: false },
+  { id: 8, title: "Kesho Njema", artist: "HABLO", album: "New Dawn EP", cover: "https://images.unsplash.com/photo-1484876065684-b1cf69b2f0bf?w=300&h=300&fit=crop", duration: "4:48", genre: "Motivation", type: "EP", streams: 155600, featured: true },
+];
+
+const mockAlbums = [
+  { id: 1, title: "Homeland EP", cover: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=300&h=300&fit=crop", tracks: 5, year: 2024, type: "EP" },
+  { id: 2, title: "Sauti Ya Watu", cover: "https://images.unsplash.com/photo-1470229538611-16ba8c7ffbd7?w=300&h=300&fit=crop", tracks: 12, year: 2024, type: "Album" },
+  { id: 3, title: "Love Chronicles", cover: "https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=300&h=300&fit=crop", tracks: 8, year: 2025, type: "Album" },
+  { id: 4, title: "New Dawn EP", cover: "https://images.unsplash.com/photo-1484876065684-b1cf69b2f0bf?w=300&h=300&fit=crop", tracks: 6, year: 2025, type: "EP" },
+];
+
+// ─── ICONS (SVG inline) ───────────────────────────────────────────────────────
+const Icon = ({ name, size = 20, color = "currentColor" }) => {
+  const icons = {
+    home: <svg width={size} height={size} fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>,
+    search: <svg width={size} height={size} fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth={1.8}><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>,
+    library: <svg width={size} height={size} fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth={1.8}><path strokeLinecap="round" d="M9 19V6l12-3v13M9 19c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2zm12 0c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2z"/></svg>,
+    profile: <svg width={size} height={size} fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth={1.8}><path strokeLinecap="round" d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>,
+    admin: <svg width={size} height={size} fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth={1.8}><path strokeLinecap="round" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>,
+    play: <svg width={size} height={size} fill={color} viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21"/></svg>,
+    pause: <svg width={size} height={size} fill={color} viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>,
+    next: <svg width={size} height={size} fill={color} viewBox="0 0 24 24"><polygon points="5,4 15,12 5,20"/><line x1="19" y1="4" x2="19" y2="20" stroke={color} strokeWidth="2"/></svg>,
+    prev: <svg width={size} height={size} fill={color} viewBox="0 0 24 24"><polygon points="19,20 9,12 19,4"/><line x1="5" y1="4" x2="5" y2="20" stroke={color} strokeWidth="2"/></svg>,
+    heart: <svg width={size} height={size} fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth={1.8}><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>,
+    heartFill: <svg width={size} height={size} fill={color} viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>,
+    shuffle: <svg width={size} height={size} fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth={1.8}><polyline points="16,3 21,3 21,8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21,16 21,21 16,21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>,
+    repeat: <svg width={size} height={size} fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth={1.8}><polyline points="17,1 21,5 17,9"/><path d="M3 11V9a4 4 0 014-4h14"/><polyline points="7,23 3,19 7,15"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg>,
+    download: <svg width={size} height={size} fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth={1.8}><path strokeLinecap="round" d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>,
+    share: <svg width={size} height={size} fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth={1.8}><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>,
+    mic: <svg width={size} height={size} fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth={1.8}><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>,
+    upload: <svg width={size} height={size} fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth={1.8}><path strokeLinecap="round" d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>,
+    chart: <svg width={size} height={size} fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth={1.8}><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>,
+    users: <svg width={size} height={size} fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth={1.8}><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>,
+    bell: <svg width={size} height={size} fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth={1.8}><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>,
+    star: <svg width={size} height={size} fill={color} viewBox="0 0 24 24"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>,
+    settings: <svg width={size} height={size} fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth={1.8}><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>,
+    close: <svg width={size} height={size} fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth={2}><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>,
+    plus: <svg width={size} height={size} fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth={2}><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>,
+    check: <svg width={size} height={size} fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth={2.5}><polyline points="20,6 9,17 4,12"/></svg>,
+    music: <svg width={size} height={size} fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth={1.8}><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>,
+    image: <svg width={size} height={size} fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth={1.8}><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21,15 16,10 5,21"/></svg>,
+    list: <svg width={size} height={size} fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth={1.8}><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>,
+    image2: <svg width={size} height={size} fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth={1.8}><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/></svg>,
+    trash: <svg width={size} height={size} fill="none" viewBox="0 0 24 24" stroke={color} strokeWidth={1.8}><polyline points="3,6 5,6 21,6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>,
+  };
+  return icons[name] || null;
+};
+
+// ─── STYLES ───────────────────────────────────────────────────────────────────
+const css = `
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0D0D0D;
+    --bg2: #141414;
+    --bg3: #1A1A1A;
+    --gold: #C9922A;
+    --gold2: #E8B84B;
+    --orange: #FF6B2B;
+    --accent: linear-gradient(135deg, #C9922A 0%, #E8B84B 50%, #FF6B2B 100%);
+    --white: #FFFFFF;
+    --grey: #8A8A8A;
+    --grey2: #5A5A5A;
+    --card: rgba(255,255,255,0.04);
+    --glass: rgba(255,255,255,0.06);
+    --border: rgba(255,255,255,0.08);
+    --shadow: 0 20px 60px rgba(0,0,0,0.6);
+    --glow: 0 0 40px rgba(201,146,42,0.3);
+    --font-display: 'Syne', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+    --nav-h: 72px;
+    --player-h: 80px;
+  }
+
+  html, body, #root { height: 100%; background: var(--bg); color: var(--white); }
+
+  .app {
+    font-family: var(--font-body);
+    background: var(--bg);
+    min-height: 100vh;
+    max-width: 430px;
+    margin: 0 auto;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* SPLASH */
+  .splash {
+    position: fixed; inset: 0; z-index: 1000;
+    background: var(--bg);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    animation: splashFade 0.8s ease 2.8s forwards;
+  }
+  @keyframes splashFade { to { opacity: 0; pointer-events: none; } }
+
+  .splash-logo-ring {
+    width: 120px; height: 120px; border-radius: 50%;
+    background: linear-gradient(135deg, #C9922A, #FF6B2B);
+    display: flex; align-items: center; justify-content: center;
+    animation: ringPulse 1.5s ease-in-out infinite, ringScale 0.6s cubic-bezier(.34,1.56,.64,1) 0.2s both;
+    box-shadow: 0 0 60px rgba(201,146,42,0.5);
+  }
+  @keyframes ringScale { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @keyframes ringPulse { 0%,100% { box-shadow: 0 0 40px rgba(201,146,42,0.4); } 50% { box-shadow: 0 0 80px rgba(201,146,42,0.7); } }
+
+  .splash-logo-text {
+    font-family: var(--font-display); font-size: 44px; font-weight: 800; letter-spacing: 8px;
+    background: var(--accent); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    animation: fadeUp 0.6s ease 0.8s both;
+    margin-top: 24px;
+  }
+  .splash-tagline {
+    color: var(--grey); font-size: 13px; letter-spacing: 3px; text-transform: uppercase;
+    animation: fadeUp 0.6s ease 1.1s both;
+    margin-top: 8px;
+  }
+  .splash-bars {
+    display: flex; gap: 4px; align-items: flex-end; height: 30px;
+    animation: fadeUp 0.6s ease 1.4s both;
+    margin-top: 40px;
+  }
+  .splash-bar {
+    width: 4px; border-radius: 2px;
+    background: var(--accent);
+    animation: barAnim 0.8s ease-in-out infinite;
+  }
+  .splash-bar:nth-child(1) { height: 16px; animation-delay: 0s; }
+  .splash-bar:nth-child(2) { height: 24px; animation-delay: 0.1s; }
+  .splash-bar:nth-child(3) { height: 30px; animation-delay: 0.2s; }
+  .splash-bar:nth-child(4) { height: 20px; animation-delay: 0.3s; }
+  .splash-bar:nth-child(5) { height: 14px; animation-delay: 0.4s; }
+  @keyframes barAnim { 0%,100% { transform: scaleY(0.4); } 50% { transform: scaleY(1); } }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* NAV */
+  .nav-bar {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 430px;
+    height: var(--nav-h);
+    background: rgba(14,14,14,0.95);
+    backdrop-filter: blur(30px);
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-around;
+    z-index: 100; padding: 0 8px;
+  }
+  .nav-item {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 8px; cursor: pointer; border-radius: 12px; transition: all 0.3s ease;
+    border: none; background: none; color: var(--grey);
+  }
+  .nav-item.active { color: var(--gold2); }
+  .nav-item .nav-label { font-size: 10px; font-weight: 500; letter-spacing: 0.5px; }
+  .nav-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--gold2); opacity: 0; transition: 0.3s; }
+  .nav-item.active .nav-dot { opacity: 1; }
+
+  /* PAGES */
+  .page { 
+    padding-top: 0; 
+    padding-bottom: calc(var(--nav-h) + var(--player-h) + 12px);
+    min-height: 100vh;
+    overflow-y: auto;
+    max-height: 100vh;
+  }
+  .page-title {
+    font-family: var(--font-display); font-size: 28px; font-weight: 800;
+    padding: 20px 20px 0;
+  }
+
+  /* HERO */
+  .hero-section {
+    position: relative; height: 340px; overflow: hidden; border-radius: 0 0 32px 32px;
+  }
+  .hero-bg {
+    position: absolute; inset: 0;
+    background-size: cover; background-position: center;
+    transition: all 0.8s ease;
+    filter: brightness(0.4);
+  }
+  .hero-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(to bottom, rgba(13,13,13,0.3) 0%, rgba(13,13,13,0.95) 100%);
+  }
+  .hero-content {
+    position: absolute; bottom: 28px; left: 24px; right: 24px;
+    animation: fadeUp 0.6s ease;
+  }
+  .hero-badge {
+    display: inline-block; padding: 4px 12px; border-radius: 20px;
+    background: rgba(201,146,42,0.2); border: 1px solid rgba(201,146,42,0.4);
+    font-size: 11px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--gold2); margin-bottom: 12px;
+  }
+  .hero-title {
+    font-family: var(--font-display); font-size: 32px; font-weight: 800;
+    line-height: 1.1; margin-bottom: 8px;
+  }
+  .hero-sub { font-size: 13px; color: var(--grey); margin-bottom: 20px; }
+  .hero-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 12px 24px; border-radius: 50px;
+    background: linear-gradient(135deg, #C9922A, #FF6B2B);
+    font-family: var(--font-display); font-weight: 700; font-size: 14px;
+    cursor: pointer; border: none; color: var(--white);
+    box-shadow: 0 8px 30px rgba(201,146,42,0.4);
+    transition: all 0.3s;
+  }
+  .hero-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(201,146,42,0.5); }
+  .hero-dots { display: flex; gap: 6px; position: absolute; bottom: 0; right: 0; }
+  .hero-dot { width: 6px; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.3); transition: 0.3s; }
+  .hero-dot.active { width: 20px; background: var(--gold2); }
+
+  /* TOP BAR */
+  .top-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 56px 20px 16px;
+    position: absolute; top: 0; left: 0; right: 0; z-index: 10;
+  }
+  .top-bar-logo {
+    font-family: var(--font-display); font-size: 22px; font-weight: 800;
+    background: var(--accent); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .top-bar-right { display: flex; gap: 12px; }
+  .icon-btn {
+    width: 38px; height: 38px; border-radius: 50%; background: var(--glass);
+    border: 1px solid var(--border); display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: 0.2s; backdrop-filter: blur(10px);
+  }
+  .icon-btn:hover { background: rgba(255,255,255,0.1); }
+
+  /* SECTIONS */
+  .section { padding: 24px 20px 0; }
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .section-title { font-family: var(--font-display); font-size: 18px; font-weight: 700; }
+  .see-all { font-size: 12px; color: var(--gold); font-weight: 600; cursor: pointer; }
+
+  /* CARDS */
+  .h-scroll { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: none; }
+  .h-scroll::-webkit-scrollbar { display: none; }
+
+  .song-card {
+    flex-shrink: 0; width: 150px; cursor: pointer;
+    animation: fadeUp 0.5s ease both;
+  }
+  .song-card-cover {
+    width: 150px; height: 150px; border-radius: 20px; overflow: hidden;
+    position: relative; margin-bottom: 10px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+    transition: transform 0.3s;
+  }
+  .song-card-cover:hover { transform: scale(1.04) translateY(-4px); }
+  .song-card-cover img { width: 100%; height: 100%; object-fit: cover; }
+  .song-card-overlay {
+    position: absolute; inset: 0; background: rgba(0,0,0,0); border-radius: 20px;
+    display: flex; align-items: center; justify-content: center; transition: 0.3s;
+  }
+  .song-card-cover:hover .song-card-overlay { background: rgba(0,0,0,0.5); }
+  .song-card-play {
+    width: 44px; height: 44px; border-radius: 50%; background: rgba(201,146,42,0.9);
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; transition: 0.3s; transform: scale(0.8);
+  }
+  .song-card-cover:hover .song-card-play { opacity: 1; transform: scale(1); }
+  .song-card-title { font-size: 13px; font-weight: 600; truncate: ellipsis; white-space: nowrap; overflow: hidden; }
+  .song-card-sub { font-size: 11px; color: var(--grey); margin-top: 2px; }
+  .song-badge {
+    position: absolute; top: 8px; right: 8px;
+    padding: 3px 8px; border-radius: 10px; font-size: 9px; font-weight: 700; letter-spacing: 1px;
+    text-transform: uppercase; backdrop-filter: blur(10px);
+  }
+  .badge-single { background: rgba(201,146,42,0.3); color: var(--gold2); border: 1px solid rgba(201,146,42,0.4); }
+  .badge-ep { background: rgba(255,107,43,0.3); color: #FF9A6C; border: 1px solid rgba(255,107,43,0.4); }
+  .badge-album { background: rgba(100,200,100,0.2); color: #7FD6A0; border: 1px solid rgba(100,200,100,0.3); }
+
+  /* LIST ROW */
+  .song-row {
+    display: flex; align-items: center; gap: 14px; padding: 10px 20px;
+    cursor: pointer; transition: 0.2s; border-radius: 14px;
+  }
+  .song-row:hover { background: var(--glass); }
+  .song-row-cover { width: 52px; height: 52px; border-radius: 12px; overflow: hidden; flex-shrink: 0; }
+  .song-row-cover img { width: 100%; height: 100%; object-fit: cover; }
+  .song-row-info { flex: 1; min-width: 0; }
+  .song-row-title { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .song-row-sub { font-size: 12px; color: var(--grey); margin-top: 2px; }
+  .song-row-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .song-row-duration { font-size: 12px; color: var(--grey); }
+  .playing-indicator { display: flex; gap: 2px; align-items: flex-end; height: 14px; }
+  .pi-bar { width: 3px; border-radius: 1.5px; background: var(--gold2); animation: barAnim 0.6s ease-in-out infinite; }
+
+  /* CATEGORIES */
+  .cat-scroll { display: flex; gap: 10px; overflow-x: auto; padding: 0 20px 8px; scrollbar-width: none; }
+  .cat-scroll::-webkit-scrollbar { display: none; }
+  .cat-chip {
+    flex-shrink: 0; padding: 8px 18px; border-radius: 50px;
+    font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.3s;
+    border: 1px solid var(--border); background: var(--glass); color: var(--grey);
+    white-space: nowrap;
+  }
+  .cat-chip.active {
+    background: linear-gradient(135deg, #C9922A, #FF6B2B); color: var(--white);
+    border-color: transparent; box-shadow: 0 4px 15px rgba(201,146,42,0.3);
+  }
+
+  /* TABS */
+  .tab-bar { display: flex; padding: 0 20px; gap: 0; margin-bottom: 20px; }
+  .tab-item {
+    flex: 1; padding: 12px; text-align: center;
+    font-size: 13px; font-weight: 600; cursor: pointer; transition: 0.3s;
+    border-bottom: 2px solid var(--border); color: var(--grey);
+  }
+  .tab-item.active { color: var(--gold2); border-bottom-color: var(--gold2); }
+
+  /* PLAYER */
+  .mini-player {
+    position: fixed; bottom: var(--nav-h); left: 50%; transform: translateX(-50%);
+    width: calc(100% - 24px); max-width: 406px;
+    height: var(--player-h);
+    background: rgba(24,24,24,0.95); backdrop-filter: blur(40px);
+    border-radius: 20px; border: 1px solid var(--border);
+    display: flex; align-items: center; padding: 0 16px; gap: 12px;
+    z-index: 90; cursor: pointer;
+    box-shadow: 0 -4px 30px rgba(0,0,0,0.5);
+    transition: 0.3s;
+  }
+  .mini-player:hover { transform: translateX(-50%) translateY(-2px); }
+  .mini-cover { width: 48px; height: 48px; border-radius: 12px; overflow: hidden; flex-shrink: 0; }
+  .mini-cover img { width: 100%; height: 100%; object-fit: cover; }
+  .mini-info { flex: 1; min-width: 0; }
+  .mini-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini-artist { font-size: 11px; color: var(--grey); margin-top: 2px; }
+  .mini-controls { display: flex; align-items: center; gap: 8px; }
+  .mini-prog {
+    position: absolute; bottom: 0; left: 0; height: 2px; border-radius: 0 0 20px 20px;
+    background: linear-gradient(90deg, var(--gold), var(--orange));
+    transition: width 0.5s linear;
+  }
+
+  /* FULL PLAYER */
+  .full-player {
+    position: fixed; inset: 0; z-index: 200;
+    background: var(--bg);
+    display: flex; flex-direction: column;
+    transform: translateY(100%); transition: transform 0.5s cubic-bezier(0.25,0.46,0.45,0.94);
+  }
+  .full-player.open { transform: translateY(0); }
+  .fp-bg { position: absolute; inset: 0; background-size: cover; background-position: center; filter: blur(60px) brightness(0.3); }
+  .fp-overlay { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(13,13,13,0.5), rgba(13,13,13,0.95)); }
+  .fp-content { position: relative; z-index: 1; display: flex; flex-direction: column; height: 100%; padding: 56px 28px 40px; }
+  .fp-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 40px; }
+  .fp-title-text { font-family: var(--font-display); font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 2px; color: var(--grey); text-align: center; }
+  .fp-cover { width: 280px; height: 280px; border-radius: 28px; overflow: hidden; margin: 0 auto 32px; box-shadow: 0 20px 60px rgba(0,0,0,0.8), 0 0 40px rgba(201,146,42,0.2); transition: transform 0.3s; }
+  .fp-cover.playing { animation: coverFloat 3s ease-in-out infinite; }
+  @keyframes coverFloat { 0%,100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-8px) rotate(1deg); } }
+  .fp-cover img { width: 100%; height: 100%; object-fit: cover; }
+  .fp-song-info { text-align: center; margin-bottom: 28px; }
+  .fp-song-title { font-family: var(--font-display); font-size: 26px; font-weight: 800; margin-bottom: 6px; }
+  .fp-song-artist { font-size: 15px; color: var(--grey); }
+  .fp-verified { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; color: var(--gold2); }
+  .fp-progress { margin-bottom: 24px; }
+  .progress-bar { height: 4px; background: var(--bg3); border-radius: 2px; cursor: pointer; position: relative; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--gold), var(--orange)); border-radius: 2px; transition: width 0.5s linear; }
+  .progress-times { display: flex; justify-content: space-between; margin-top: 8px; font-size: 11px; color: var(--grey); }
+  .fp-controls { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+  .ctrl-btn { background: none; border: none; cursor: pointer; color: var(--grey); padding: 8px; border-radius: 12px; transition: 0.2s; }
+  .ctrl-btn:hover { color: var(--white); background: var(--glass); }
+  .ctrl-btn.active { color: var(--gold2); }
+  .play-btn-main {
+    width: 64px; height: 64px; border-radius: 50%;
+    background: linear-gradient(135deg, #C9922A, #FF6B2B);
+    border: none; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 8px 30px rgba(201,146,42,0.4); transition: 0.3s;
+  }
+  .play-btn-main:hover { transform: scale(1.05); box-shadow: 0 12px 40px rgba(201,146,42,0.6); }
+  .fp-actions { display: flex; justify-content: space-around; }
+  .action-btn {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    background: none; border: none; cursor: pointer; color: var(--grey); font-size: 10px;
+    font-family: var(--font-body); transition: 0.2s; padding: 8px;
+  }
+  .action-btn:hover, .action-btn.active { color: var(--gold2); }
+
+  /* SEARCH PAGE */
+  .search-input-wrap {
+    margin: 16px 20px; position: relative;
+  }
+  .search-input {
+    width: 100%; padding: 14px 20px 14px 48px;
+    background: var(--glass); border: 1px solid var(--border); border-radius: 16px;
+    color: var(--white); font-family: var(--font-body); font-size: 14px;
+    outline: none; transition: 0.3s;
+  }
+  .search-input:focus { border-color: rgba(201,146,42,0.4); background: rgba(255,255,255,0.08); }
+  .search-input::placeholder { color: var(--grey); }
+  .search-icon { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); }
+
+  /* PROFILE PAGE */
+  .profile-header {
+    background: linear-gradient(180deg, rgba(201,146,42,0.15) 0%, transparent 100%);
+    padding: 60px 20px 32px; text-align: center;
+  }
+  .profile-avatar {
+    width: 90px; height: 90px; border-radius: 50%; margin: 0 auto 16px;
+    background: linear-gradient(135deg, #C9922A, #FF6B2B);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display); font-size: 32px; font-weight: 800;
+    box-shadow: 0 8px 30px rgba(201,146,42,0.3);
+  }
+  .profile-name { font-family: var(--font-display); font-size: 22px; font-weight: 800; margin-bottom: 4px; }
+  .profile-subtitle { font-size: 13px; color: var(--grey); }
+  .profile-stats { display: flex; justify-content: center; gap: 32px; margin-top: 20px; }
+  .stat-item { text-align: center; }
+  .stat-num { font-family: var(--font-display); font-size: 20px; font-weight: 800; background: var(--accent); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .stat-label { font-size: 11px; color: var(--grey); margin-top: 2px; }
+  .menu-item {
+    display: flex; align-items: center; gap: 14px; padding: 16px 20px;
+    cursor: pointer; transition: 0.2s; border-bottom: 1px solid var(--border);
+  }
+  .menu-item:hover { background: var(--glass); }
+  .menu-icon { width: 40px; height: 40px; border-radius: 12px; background: var(--glass); display: flex; align-items: center; justify-content: center; }
+  .menu-label { font-size: 14px; font-weight: 500; flex: 1; }
+  .menu-chevron { color: var(--grey); }
+  .toggle {
+    width: 48px; height: 26px; border-radius: 13px; background: var(--grey2); position: relative; cursor: pointer; transition: 0.3s;
+  }
+  .toggle.on { background: linear-gradient(135deg, #C9922A, #FF6B2B); }
+  .toggle-knob { width: 20px; height: 20px; border-radius: 50%; background: white; position: absolute; top: 3px; left: 3px; transition: 0.3s; }
+  .toggle.on .toggle-knob { left: 25px; }
+
+  /* ADMIN PAGE */
+  .admin-header {
+    padding: 56px 20px 24px;
+    background: linear-gradient(180deg, rgba(201,146,42,0.12) 0%, transparent 100%);
+  }
+  .admin-title { font-family: var(--font-display); font-size: 28px; font-weight: 800; margin-bottom: 4px; }
+  .admin-subtitle { font-size: 13px; color: var(--grey); }
+  .stat-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 20px 24px; }
+  .stat-card {
+    padding: 18px; border-radius: 20px; background: var(--card); border: 1px solid var(--border);
+    position: relative; overflow: hidden;
+  }
+  .stat-card::before {
+    content: ''; position: absolute; top: -20px; right: -20px;
+    width: 80px; height: 80px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(201,146,42,0.15), transparent);
+  }
+  .stat-card-value { font-family: var(--font-display); font-size: 28px; font-weight: 800; background: var(--accent); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .stat-card-label { font-size: 11px; color: var(--grey); margin-top: 4px; }
+  .admin-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 20px 24px; }
+  .admin-action-btn {
+    padding: 16px; border-radius: 20px; background: var(--card); border: 1px solid var(--border);
+    cursor: pointer; transition: 0.3s; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px;
+  }
+  .admin-action-btn:hover { background: var(--glass); border-color: rgba(201,146,42,0.3); transform: translateY(-2px); }
+  .admin-action-icon { width: 48px; height: 48px; border-radius: 14px; display: flex; align-items: center; justify-content: center; }
+  .admin-action-label { font-size: 12px; font-weight: 600; }
+
+  /* UPLOAD MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 300;
+    background: rgba(0,0,0,0.8); backdrop-filter: blur(10px);
+    display: flex; align-items: flex-end; justify-content: center;
+  }
+  .modal-sheet {
+    width: 100%; max-width: 430px; max-height: 90vh;
+    background: var(--bg2); border-radius: 28px 28px 0 0;
+    border-top: 1px solid var(--border);
+    overflow-y: auto; animation: slideUp 0.4s cubic-bezier(0.25,0.46,0.45,0.94);
+  }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .modal-handle { width: 40px; height: 4px; border-radius: 2px; background: var(--grey2); margin: 14px auto 0; }
+  .modal-header { display: flex; align-items: center; justify-content: space-between; padding: 20px 20px 0; margin-bottom: 20px; }
+  .modal-title { font-family: var(--font-display); font-size: 22px; font-weight: 800; }
+  .form-group { padding: 0 20px 16px; }
+  .form-label { font-size: 12px; font-weight: 600; color: var(--grey); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+  .form-input {
+    width: 100%; padding: 14px 16px; background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; color: var(--white); font-family: var(--font-body); font-size: 14px; outline: none; transition: 0.3s;
+  }
+  .form-input:focus { border-color: rgba(201,146,42,0.5); }
+  .upload-zone {
+    border: 2px dashed var(--border); border-radius: 16px; padding: 28px; text-align: center;
+    cursor: pointer; transition: 0.3s;
+  }
+  .upload-zone:hover { border-color: rgba(201,146,42,0.4); background: rgba(201,146,42,0.05); }
+  .upload-zone-icon { color: var(--grey); margin-bottom: 10px; }
+  .upload-zone-text { font-size: 13px; color: var(--grey); }
+  .upload-zone-text span { color: var(--gold); font-weight: 600; }
+  .form-select { width: 100%; padding: 14px 16px; background: var(--card); border: 1px solid var(--border); border-radius: 14px; color: var(--white); font-family: var(--font-body); font-size: 14px; outline: none; appearance: none; }
+  .submit-btn {
+    width: calc(100% - 40px); margin: 0 20px 32px; padding: 16px;
+    background: linear-gradient(135deg, #C9922A, #FF6B2B); border: none; border-radius: 16px;
+    color: white; font-family: var(--font-display); font-size: 16px; font-weight: 700;
+    cursor: pointer; transition: 0.3s; display: flex; align-items: center; justify-content: center; gap: 10px;
+    box-shadow: 0 8px 30px rgba(201,146,42,0.3);
+  }
+  .submit-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(201,146,42,0.5); }
+
+  /* ALBUM GRID */
+  .album-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 0 20px; }
+  .album-card { cursor: pointer; transition: 0.3s; }
+  .album-card:hover { transform: translateY(-4px); }
+  .album-cover { width: 100%; aspect-ratio: 1; border-radius: 18px; overflow: hidden; margin-bottom: 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); }
+  .album-cover img { width: 100%; height: 100%; object-fit: cover; }
+  .album-title { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .album-meta { font-size: 11px; color: var(--grey); margin-top: 3px; }
+
+  /* TOAST */
+  .toast {
+    position: fixed; top: 60px; left: 50%; transform: translateX(-50%);
+    background: rgba(30,30,30,0.95); border: 1px solid rgba(201,146,42,0.3); border-radius: 14px;
+    padding: 12px 20px; display: flex; align-items: center; gap: 10px; z-index: 500;
+    backdrop-filter: blur(20px); font-size: 13px; font-weight: 500;
+    animation: fadeUp 0.3s ease; box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+  }
+  .toast-icon { color: var(--gold2); }
+
+  /* VERIFIED BADGE */
+  .verified-badge { display: inline-flex; align-items: center; gap: 3px; background: rgba(201,146,42,0.15); border: 1px solid rgba(201,146,42,0.3); padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 600; color: var(--gold2); margin-left: 6px; }
+
+  /* LANG PICKER */
+  .lang-btn {
+    padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 700; cursor: pointer;
+    border: 1px solid var(--border); background: var(--glass); color: var(--grey); transition: 0.3s;
+  }
+  .lang-btn.active { background: linear-gradient(135deg, #C9922A22, #FF6B2B22); border-color: var(--gold); color: var(--gold2); }
+
+  /* SCROLLBAR */
+  * { scrollbar-width: thin; scrollbar-color: var(--bg3) transparent; }
+
+  /* ANIMATIONS */
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinning { animation: spin 2s linear infinite; }
+
+  /* SPOTLESS GRADIENT TEXT */
+  .gradient-text { background: var(--accent); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+  /* GLASS CARD */
+  .glass-card { background: var(--glass); backdrop-filter: blur(20px); border: 1px solid var(--border); border-radius: 20px; }
+
+  /* ARTIST SPOTLIGHT */
+  .spotlight-card {
+    margin: 0 20px; border-radius: 24px; overflow: hidden; position: relative; height: 160px;
+    background: linear-gradient(135deg, rgba(201,146,42,0.2), rgba(255,107,43,0.2));
+    border: 1px solid rgba(201,146,42,0.2);
+    display: flex; align-items: center; padding: 20px;
+  }
+  .spotlight-info { flex: 1; }
+  .spotlight-label { font-size: 10px; color: var(--gold2); font-weight: 700; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 8px; }
+  .spotlight-name { font-family: var(--font-display); font-size: 24px; font-weight: 800; margin-bottom: 4px; }
+  .spotlight-sub { font-size: 12px; color: var(--grey); }
+  .spotlight-img { width: 110px; height: 110px; border-radius: 20px; overflow: hidden; box-shadow: 0 8px 30px rgba(0,0,0,0.5); flex-shrink: 0; }
+  .spotlight-img img { width: 100%; height: 100%; object-fit: cover; }
+
+  /* WAVEFORM */
+  .waveform { display: flex; align-items: center; gap: 2px; height: 20px; }
+  .wave-bar { width: 3px; border-radius: 1.5px; background: var(--gold); animation: waveAnim 0.8s ease-in-out infinite; }
+  @keyframes waveAnim { 0%,100% { height: 4px; } 50% { height: 16px; } }
+
+  /* STREAMS DISPLAY */
+  .streams-text { font-size: 10px; color: var(--grey); }
+  .streams-num { color: var(--gold2); font-weight: 600; }
+`;
+
+// ─── MAIN APP ─────────────────────────────────────────────────────────────────
+export default function HABLO() {
+  const [lang, setLang] = useState("en");
+  const [tab, setTab] = useState("home");
+  const [showSplash, setShowSplash] = useState(true);
+  const [currentSong, setCurrentSong] = useState(mockSongs[0]);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [showFullPlayer, setShowFullPlayer] = useState(false);
+  const [progress, setProgress] = useState(28);
+  const [isShuffle, setIsShuffle] = useState(false);
+  const [isRepeat, setIsRepeat] = useState(false);
+  const [favorited, setFavorited] = useState([]);
+  const [showUploadModal, setShowUploadModal] = useState(false);
+  const [uploadType, setUploadType] = useState("Single");
+  const [toast, setToast] = useState(null);
+  const [activeCategory, setActiveCategory] = useState("All");
+  const [activeTypeTab, setActiveTypeTab] = useState("All");
+  const [heroIdx, setHeroIdx] = useState(0);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const t = T[lang];
+
+  useEffect(() => {
+    const timer = setTimeout(() => setShowSplash(false), 3200);
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (isPlaying) {
+      const interval = setInterval(() => setProgress(p => p >= 100 ? 0 : p + 0.5), 1000);
+      return () => clearInterval(interval);
+    }
+  }, [isPlaying]);
+
+  useEffect(() => {
+    const interval = setInterval(() => setHeroIdx(i => (i + 1) % 3), 4000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const showToast = (msg, icon = "check") => {
+    setToast({ msg, icon });
+    setTimeout(() => setToast(null), 2500);
+  };
+
+  const playSong = (song) => {
+    setCurrentSong(song);
+    setIsPlaying(true);
+    setProgress(0);
+    showToast(`Now playing: ${song.title}`);
+  };
+
+  const toggleFav = (id) => {
+    setFavorited(f => f.includes(id) ? f.filter(x => x !== id) : [...f, id]);
+    showToast(favorited.includes(id) ? "Removed from favorites" : "Added to favorites", "heart");
+  };
+
+  const filteredSongs = mockSongs.filter(s => {
+    const matchCat = activeCategory === "All" || s.genre === activeCategory;
+    const matchType = activeTypeTab === "All" || s.type === activeTypeTab;
+    const matchSearch = !searchQuery || s.title.toLowerCase().includes(searchQuery.toLowerCase()) || s.genre.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchCat && matchType && matchSearch;
+  });
+
+  const featuredSongs = mockSongs.filter(s => s.featured);
+  const heroSong = featuredSongs[heroIdx % featuredSongs.length];
+
+  const categories = ["All", t.loveSongs, t.lifeSongs, t.political, t.motivation, t.gospel, t.sports, t.other];
+  const categoryMap = { [t.loveSongs]: "Love Songs", [t.lifeSongs]: "Life Songs", [t.political]: "Political", [t.motivation]: "Motivation", [t.gospel]: "Gospel", [t.sports]: "Sports", [t.other]: "Other" };
+
+  return (
+    <>
+      <style>{css}</style>
+      <div className="app">
+
+        {/* SPLASH */}
+        {showSplash && (
+          <div className="splash">
+            <div className="splash-logo-ring">
+              <Icon name="music" size={44} color="white" />
+            </div>
+            <div className="splash-logo-text">{t.appName}</div>
+            <div className="splash-tagline">{t.tagline}</div>
+            <div className="splash-bars">
+              {[0,1,2,3,4].map(i => <div key={i} className="splash-bar" />)}
+            </div>
+          </div>
+        )}
+
+        {/* TOAST */}
+        {toast && (
+          <div className="toast">
+            <span className="toast-icon"><Icon name={toast.icon} size={16} color="var(--gold2)" /></span>
+            {toast.msg}
+          </div>
+        )}
+
+        {/* PAGES */}
+        <div className="page">
+          {tab === "home" && <HomePage t={t} heroSong={heroSong} heroIdx={heroIdx} featuredSongs={featuredSongs} mockSongs={mockSongs} categories={categories} categoryMap={categoryMap} activeCategory={activeCategory} setActiveCategory={setActiveCategory} activeTypeTab={activeTypeTab} setActiveTypeTab={setActiveTypeTab} filteredSongs={filteredSongs} currentSong={currentSong} isPlaying={isPlaying} playSong={playSong} toggleFav={toggleFav} favorited={favorited} lang={lang} setLang={setLang} />}
+          {tab === "search" && <SearchPage t={t} mockSongs={mockSongs} mockAlbums={mockAlbums} searchQuery={searchQuery} setSearchQuery={setSearchQuery} filteredSongs={filteredSongs} playSong={playSong} currentSong={currentSong} isPlaying={isPlaying} />}
+          {tab === "library" && <LibraryPage t={t} mockSongs={mockSongs} mockAlbums={mockAlbums} playSong={playSong} currentSong={currentSong} isPlaying={isPlaying} favorited={favorited} />}
+          {tab === "profile" && <ProfilePage t={t} lang={lang} setLang={setLang} favorited={favorited} />}
+          {tab === "admin" && <AdminPage t={t} showUploadModal={showUploadModal} setShowUploadModal={setShowUploadModal} setUploadType={setUploadType} showToast={showToast} />}
+        </div>
+
+        {/* MINI PLAYER */}
+        {currentSong && !showFullPlayer && (
+          <div className="mini-player" onClick={() => setShowFullPlayer(true)}>
+            <div className="mini-cover"><img src={currentSong.cover} alt="" /></div>
+            <div className="mini-info">
+              <div className="mini-title">{currentSong.title}</div>
+              <div className="mini-artist">{currentSong.artist}</div>
+            </div>
+            <div className="mini-controls">
+              <button className="ctrl-btn" onClick={e => { e.stopPropagation(); setProgress(0); }}><Icon name="prev" size={18} color="var(--grey)" /></button>
+              <button className="ctrl-btn" onClick={e => { e.stopPropagation(); setIsPlaying(p => !p); }} style={{ color: "var(--white)" }}>
+                <Icon name={isPlaying ? "pause" : "play"} size={22} color="var(--white)" />
+              </button>
+              <button className="ctrl-btn" onClick={e => { e.stopPropagation(); const next = mockSongs[(mockSongs.findIndex(s => s.id === currentSong.id) + 1) % mockSongs.length]; playSong(next); }}><Icon name="next" size={18} color="var(--grey)" /></button>
+            </div>
+            <div className="mini-prog" style={{ width: `${progress}%` }} />
+          </div>
+        )}
+
+        {/* FULL PLAYER */}
+        <div className={`full-player ${showFullPlayer ? "open" : ""}`}>
+          <div className="fp-bg" style={{ backgroundImage: `url(${currentSong?.cover})` }} />
+          <div className="fp-overlay" />
+          {currentSong && (
+            <div className="fp-content">
+              <div className="fp-header">
+                <button className="icon-btn" onClick={() => setShowFullPlayer(false)}><Icon name="close" size={18} color="var(--white)" /></button>
+                <div className="fp-title-text">{t.nowPlaying}</div>
+                <button className="icon-btn" onClick={() => showToast("Added to queue")}><Icon name="list" size={18} color="var(--white)" /></button>
+              </div>
+
+              <div className={`fp-cover ${isPlaying ? "playing" : ""}`}>
+                <img src={currentSong.cover} alt={currentSong.title} />
+              </div>
+
+              <div className="fp-song-info">
+                <div className="fp-song-title">{currentSong.title}
+                  <span className="verified-badge"><Icon name="check" size={9} color="var(--gold2)" /> HABLO</span>
+                </div>
+                <div className="fp-song-artist">{currentSong.artist} · {currentSong.genre}</div>
+              </div>
+
+              <div className="fp-progress">
+                <div className="progress-bar">
+                  <div className="progress-fill" style={{ width: `${progress}%` }} />
+                </div>
+                <div className="progress-times">
+                  <span>{Math.floor(progress * 0.042).toString().padStart(1,"0")}:{Math.floor((progress * 2.52) % 60).toString().padStart(2,"0")}</span>
+                  <span>{currentSong.duration}</span>
+                </div>
+              </div>
+
+              <div className="fp-controls">
+                <button className={`ctrl-btn ${isShuffle ? "active" : ""}`} onClick={() => setIsShuffle(s => !s)}><Icon name="shuffle" size={22} color={isShuffle ? "var(--gold2)" : "var(--grey)"} /></button>
+                <button className="ctrl-btn" onClick={() => { const i = mockSongs.findIndex(s => s.id === currentSong.id); playSong(mockSongs[(i - 1 + mockSongs.length) % mockSongs.length]); }}><Icon name="prev" size={28} color="var(--white)" /></button>
+                <button className="play-btn-main" onClick={() => setIsPlaying(p => !p)}>
+                  <Icon name={isPlaying ? "pause" : "play"} size={28} color="white" />
+                </button>
+                <button className="ctrl-btn" onClick={() => { const i = mockSongs.findIndex(s => s.id === currentSong.id); playSong(mockSongs[(i + 1) % mockSongs.length]); }}><Icon name="next" size={28} color="var(--white)" /></button>
+                <button className={`ctrl-btn ${isRepeat ? "active" : ""}`} onClick={() => setIsRepeat(r => !r)}><Icon name="repeat" size={22} color={isRepeat ? "var(--gold2)" : "var(--grey)"} /></button>
+              </div>
+
+              <div className="fp-actions">
+                <button className={`action-btn ${favorited.includes(currentSong.id) ? "active" : ""}`} onClick={() => toggleFav(currentSong.id)}>
+                  <Icon name={favorited.includes(currentSong.id) ? "heartFill" : "heart"} size={22} color={favorited.includes(currentSong.id) ? "var(--gold2)" : "var(--grey)"} />
+                  <span>{t.addFav.split(" ")[0]}</span>
+                </button>
+                <button className="action-btn" onClick={() => showToast("Downloading...")}>
+                  <Icon name="download" size={22} color="var(--grey)" />
+                  <span>{t.download}</span>
+                </button>
+                <button className="action-btn" onClick={() => showToast("Link copied!")}>
+                  <Icon name="share" size={22} color="var(--grey)" />
+                  <span>{t.share}</span>
+                </button>
+                <button className="action-btn" onClick={() => showToast("Lyrics loading...")}>
+                  <Icon name="mic" size={22} color="var(--grey)" />
+                  <span>{t.lyrics}</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* UPLOAD MODAL */}
+        {showUploadModal && (
+          <UploadModal t={t} uploadType={uploadType} onClose={() => setShowUploadModal(false)} showToast={showToast} />
+        )}
+
+        {/* NAV BAR */}
+        <nav className="nav-bar">
+          {[
+            { id: "home", icon: "home", label: t.home },
+            { id: "search", icon: "search", label: t.search },
+            { id: "library", icon: "library", label: t.library },
+            { id: "profile", icon: "profile", label: t.profile },
+            { id: "admin", icon: "admin", label: t.admin },
+          ].map(item => (
+            <button key={item.id} className={`nav-item ${tab === item.id ? "active" : ""}`} onClick={() => setTab(item.id)}>
+              <Icon name={item.icon} size={22} color={tab === item.id ? "var(--gold2)" : "var(--grey)"} />
+              <span className="nav-label">{item.label}</span>
+              <div className="nav-dot" />
+            </button>
+          ))}
+        </nav>
+      </div>
+    </>
+  );
+}
+
+// ─── HOME PAGE ────────────────────────────────────────────────────────────────
+function HomePage({ t, heroSong, heroIdx, featuredSongs, mockSongs, categories, categoryMap, activeCategory, setActiveCategory, activeTypeTab, setActiveTypeTab, filteredSongs, currentSong, isPlaying, playSong, toggleFav, favorited, lang, setLang }) {
+  return (
+    <div>
+      {/* HERO */}
+      <div className="hero-section">
+        <div className="hero-bg" style={{ backgroundImage: `url(${heroSong?.cover})` }} />
+        <div className="hero-overlay" />
+        <div className="top-bar">
+          <div className="top-bar-logo">{t.appName}</div>
+          <div className="top-bar-right">
+            <button className={`lang-btn ${lang === "en" ? "active" : ""}`} onClick={() => setLang("en")} style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: lang === "en" ? "var(--gold2)" : "var(--grey)", padding: "6px 12px", borderRadius: "20px", fontSize: "11px", fontWeight: "700", cursor: "pointer" }}>EN</button>
+            <button className={`lang-btn ${lang === "sw" ? "active" : ""}`} onClick={() => setLang("sw")} style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: lang === "sw" ? "var(--gold2)" : "var(--grey)", padding: "6px 12px", borderRadius: "20px", fontSize: "11px", fontWeight: "700", cursor: "pointer" }}>SW</button>
+          </div>
+        </div>
+        {heroSong && (
+          <div className="hero-content">
+            <div className="hero-badge">✦ {t.featured}</div>
+            <div className="hero-title">{heroSong.title}</div>
+            <div className="hero-sub">{heroSong.artist} · {heroSong.type} · {(heroSong.streams / 1000).toFixed(0)}K streams</div>
+            <button className="hero-btn" onClick={() => playSong(heroSong)}>
+              <Icon name="play" size={14} color="white" /> {t.listenNow}
+            </button>
+            <div className="hero-dots" style={{ position: "absolute", bottom: 0, right: 0 }}>
+              {featuredSongs.map((_, i) => <div key={i} className={`hero-dot ${i === heroIdx % featuredSongs.length ? "active" : ""}`} />)}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* CATEGORIES */}
+      <div style={{ paddingTop: 20 }}>
+        <div className="cat-scroll">
+          {categories.map(cat => (
+            <div key={cat} className={`cat-chip ${activeCategory === (categoryMap[cat] || cat) ? "active" : ""}`}
+              onClick={() => setActiveCategory(categoryMap[cat] || "All")}>
+              {cat}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* TRENDING */}
+      <div className="section">
+        <div className="section-header">
+          <div className="section-title">{t.trending} 🔥</div>
+          <div className="see-all">See all</div>
+        </div>
+        <div className="h-scroll">
+          {mockSongs.sort((a,b) => b.streams - a.streams).slice(0,6).map((song, i) => (
+            <SongCard key={song.id} song={song} onPlay={playSong} delay={i * 0.08} />
+          ))}
+        </div>
+      </div>
+
+      {/* TYPE TABS */}
+      <div className="section">
+        <div className="section-title" style={{ marginBottom: 16 }}>{t.newReleases}</div>
+        <div className="tab-bar" style={{ padding: "0", marginBottom: 16 }}>
+          {["All", "Single", "EP", "Album"].map(type => (
+            <div key={type} className={`tab-item ${activeTypeTab === type ? "active" : ""}`} onClick={() => setActiveTypeTab(type)}>
+              {type === "Single" ? t.singles : type === "EP" ? t.eps : type === "Album" ? t.albums : "All"}
+            </div>
+          ))}
+        </div>
+        {filteredSongs.slice(0, 5).map((song, i) => (
+          <SongRow key={song.id} song={song} onPlay={playSong} isActive={currentSong?.id === song.id} isPlaying={isPlaying} onFav={toggleFav} isFav={favorited.includes(song.id)} />
+        ))}
+      </div>
+
+      {/* ARTIST SPOTLIGHT */}
+      <div className="section">
+        <div className="section-header">
+          <div className="section-title">{t.artistSpotlight} ✦</div>
+        </div>
+        <div className="spotlight-card">
+          <div className="spotlight-info">
+            <div className="spotlight-label">{t.verified}</div>
+            <div className="spotlight-name">HABLO</div>
+            <div className="spotlight-sub">{mockSongs.length} releases · {(mockSongs.reduce((a,s) => a+s.streams,0)/1000).toFixed(0)}K total streams</div>
+            <div style={{ marginTop: 12 }}>
+              <span className="verified-badge"><Icon name="check" size={9} color="var(--gold2)" /> Verified</span>
+            </div>
+          </div>
+          <div className="spotlight-img">
+            <img src="https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=300&h=300&fit=crop" alt="HABLO" />
+          </div>
+        </div>
+      </div>
+
+      {/* RECENTLY ADDED */}
+      <div className="section">
+        <div className="section-header">
+          <div className="section-title">{t.recentlyAdded}</div>
+          <div className="see-all">See all</div>
+        </div>
+        <div className="h-scroll">
+          {[...mockSongs].reverse().slice(0, 6).map((song, i) => (
+            <SongCard key={`r${song.id}`} song={song} onPlay={playSong} delay={i * 0.08} />
+          ))}
+        </div>
+      </div>
+
+      <div style={{ height: 20 }} />
+    </div>
+  );
+}
+
+// ─── SONG CARD ────────────────────────────────────────────────────────────────
+function SongCard({ song, onPlay, delay = 0 }) {
+  return (
+    <div className="song-card" style={{ animationDelay: `${delay}s` }} onClick={() => onPlay(song)}>
+      <div className="song-card-cover">
+        <img src={song.cover} alt={song.title} />
+        <div className="song-card-overlay">
+          <div className="song-card-play"><Icon name="play" size={18} color="white" /></div>
+        </div>
+        <div className={`song-badge badge-${song.type.toLowerCase()}`}>{song.type}</div>
+      </div>
+      <div className="song-card-title">{song.title}</div>
+      <div className="song-card-sub">{song.genre}</div>
+    </div>
+  );
+}
+
+// ─── SONG ROW ────────────────────────────────────────────────────────────────
+function SongRow({ song, onPlay, isActive, isPlaying, onFav, isFav }) {
+  return (
+    <div className="song-row" onClick={() => onPlay(song)}>
+      <div className="song-row-cover"><img src={song.cover} alt="" /></div>
+      <div className="song-row-info">
+        <div className="song-row-title" style={isActive ? { color: "var(--gold2)" } : {}}>{song.title}</div>
+        <div className="song-row-sub">{song.genre} · <span className="streams-num">{(song.streams/1000).toFixed(1)}K</span></div>
+      </div>
+      <div className="song-row-right">
+        {isActive && isPlaying ? (
+          <div className="playing-indicator">
+            {[0,1,2].map(i => <div key={i} className="pi-bar" style={{ animationDelay: `${i*0.15}s`, height: [8,14,10][i] }} />)}
+          </div>
+        ) : (
+          <span className="song-row-duration">{song.duration}</span>
+        )}
+        <button onClick={e => { e.stopPropagation(); onFav(song.id); }} style={{ background: "none", border: "none", cursor: "pointer", padding: 4 }}>
+          <Icon name={isFav ? "heartFill" : "heart"} size={16} color={isFav ? "var(--gold2)" : "var(--grey)"} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ─── SEARCH PAGE ─────────────────────────────────────────────────────────────
+function SearchPage({ t, mockSongs, mockAlbums, searchQuery, setSearchQuery, filteredSongs, playSong, currentSong, isPlaying }) {
+  const categories = [
+    { label: "Love Songs", emoji: "❤️", color: "#C9922A" },
+    { label: "Motivation", emoji: "⚡", color: "#FF6B2B" },
+    { label: "Gospel", emoji: "🙏", color: "#7FD6A0" },
+    { label: "Political", emoji: "🎙️", color: "#9B8FFF" },
+    { label: "Life Songs", emoji: "🌟", color: "#6BC5E8" },
+    { label: "Sports", emoji: "🏆", color: "#FFB800" },
+  ];
+  return (
+    <div style={{ paddingTop: 60 }}>
+      <div className="page-title">{t.search}</div>
+      <div className="search-input-wrap">
+        <span className="search-icon"><Icon name="search" size={18} color="var(--grey)" /></span>
+        <input className="search-input" placeholder={t.searchPlaceholder} value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
+      </div>
+
+      {!searchQuery ? (
+        <>
+          <div className="section">
+            <div className="section-title" style={{ marginBottom: 16 }}>Browse Categories</div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+              {categories.map(cat => (
+                <div key={cat.label} style={{ height: 80, borderRadius: 18, background: `linear-gradient(135deg, ${cat.color}33, ${cat.color}11)`, border: `1px solid ${cat.color}33`, display: "flex", alignItems: "center", padding: "0 16px", gap: 12, cursor: "pointer" }}>
+                  <span style={{ fontSize: 28 }}>{cat.emoji}</span>
+                  <span style={{ fontWeight: 700, fontSize: 13 }}>{cat.label}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="section">
+            <div className="section-header"><div className="section-title">Top Songs</div></div>
+            {mockSongs.slice(0,4).map((song) => (
+              <SongRow key={song.id} song={song} onPlay={playSong} isActive={currentSong?.id === song.id} isPlaying={isPlaying} onFav={() => {}} isFav={false} />
+            ))}
+          </div>
+        </>
+      ) : (
+        <div className="section">
+          <div className="section-title" style={{ marginBottom: 16 }}>Results for "{searchQuery}"</div>
+          {filteredSongs.length > 0 ? filteredSongs.map(song => (
+            <SongRow key={song.id} song={song} onPlay={playSong} isActive={currentSong?.id === song.id} isPlaying={isPlaying} onFav={() => {}} isFav={false} />
+          )) : (
+            <div style={{ textAlign: "center", padding: "40px 20px", color: "var(--grey)" }}>
+              <Icon name="search" size={40} color="var(--grey)" />
+              <div style={{ marginTop: 12 }}>No results found</div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── LIBRARY PAGE ─────────────────────────────────────────────────────────────
+function LibraryPage({ t, mockSongs, mockAlbums, playSong, currentSong, isPlaying, favorited }) {
+  const [libTab, setLibTab] = useState("albums");
+  return (
+    <div style={{ paddingTop: 60 }}>
+      <div className="page-title">{t.library}</div>
+      <div className="tab-bar" style={{ marginTop: 16 }}>
+        {[["albums", t.albums], ["eps", t.eps], ["singles", t.singles]].map(([id, label]) => (
+          <div key={id} className={`tab-item ${libTab === id ? "active" : ""}`} onClick={() => setLibTab(id)}>{label}</div>
+        ))}
+      </div>
+
+      {(libTab === "albums" || libTab === "eps") && (
+        <div className="album-grid">
+          {mockAlbums.filter(a => libTab === "albums" ? a.type === "Album" : a.type === "EP").map(album => (
+            <div key={album.id} className="album-card">
+              <div className="album-cover"><img src={album.cover} alt={album.title} /></div>
+              <div className="album-title">{album.title}</div>
+              <div className="album-meta">{album.tracks} tracks · {album.year}</div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {libTab === "singles" && (
+        <div>
+          {mockSongs.filter(s => s.type === "Single").map(song => (
+            <SongRow key={song.id} song={song} onPlay={playSong} isActive={currentSong?.id === song.id} isPlaying={isPlaying} onFav={() => {}} isFav={favorited.includes(song.id)} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── PROFILE PAGE ────────────────────────────────────────────────────────────
+function ProfilePage({ t, lang, setLang, favorited }) {
+  const [darkMode, setDarkMode] = useState(true);
+  return (
+    <div>
+      <div className="profile-header">
+        <div className="profile-avatar">H</div>
+        <div className="profile-name">{t.welcomeBack}</div>
+        <div className="profile-subtitle">HABLO Listener</div>
+        <div className="profile-stats">
+          <div className="stat-item"><div className="stat-num">{favorited.length}</div><div className="stat-label">{t.favorites}</div></div>
+          <div className="stat-item"><div className="stat-num">12</div><div className="stat-label">{t.downloads}</div></div>
+          <div className="stat-item"><div className="stat-num">48</div><div className="stat-label">{t.history}</div></div>
+        </div>
+      </div>
+
+      {[
+        { icon: "heart", label: t.favorites, badge: favorited.length },
+        { icon: "download", label: t.downloads, badge: "12" },
+        { icon: "list", label: t.history, badge: null },
+      ].map(item => (
+        <div key={item.label} className="menu-item">
+          <div className="menu-icon"><Icon name={item.icon} size={20} color="var(--gold2)" /></div>
+          <div className="menu-label">{item.label}</div>
+          {item.badge !== null && <span style={{ background: "var(--glass)", border: "1px solid var(--border)", padding: "2px 10px", borderRadius: 20, fontSize: 12, color: "var(--gold2)", fontWeight: 700 }}>{item.badge}</span>}
+          <div className="menu-chevron">›</div>
+        </div>
+      ))}
+
+      <div style={{ margin: "24px 20px 8px", fontSize: 11, color: "var(--grey)", fontWeight: 700, letterSpacing: 2, textTransform: "uppercase" }}>{t.settings}</div>
+
+      {/* Language */}
+      <div className="menu-item">
+        <div className="menu-icon"><Icon name="settings" size={20} color="var(--gold2)" /></div>
+        <div className="menu-label">{t.language}</div>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button onClick={() => setLang("en")} style={{ padding: "5px 14px", borderRadius: 20, fontSize: 12, fontWeight: 700, border: "1px solid", borderColor: lang === "en" ? "var(--gold)" : "var(--border)", background: lang === "en" ? "rgba(201,146,42,0.15)" : "var(--glass)", color: lang === "en" ? "var(--gold2)" : "var(--grey)", cursor: "pointer" }}>EN</button>
+          <button onClick={() => setLang("sw")} style={{ padding: "5px 14px", borderRadius: 20, fontSize: 12, fontWeight: 700, border: "1px solid", borderColor: lang === "sw" ? "var(--gold)" : "var(--border)", background: lang === "sw" ? "rgba(201,146,42,0.15)" : "var(--glass)", color: lang === "sw" ? "var(--gold2)" : "var(--grey)", cursor: "pointer" }}>SW</button>
+        </div>
+      </div>
+
+      {/* Dark mode */}
+      <div className="menu-item">
+        <div className="menu-icon"><Icon name="music" size={20} color="var(--gold2)" /></div>
+        <div className="menu-label">{t.darkMode}</div>
+        <div className={`toggle ${darkMode ? "on" : ""}`} onClick={() => setDarkMode(d => !d)}>
+          <div className="toggle-knob" />
+        </div>
+      </div>
+
+      <div style={{ height: 20 }} />
+    </div>
+  );
+}
+
+// ─── ADMIN PAGE ──────────────────────────────────────────────────────────────
+function AdminPage({ t, setShowUploadModal, setUploadType, showToast }) {
+  const stats = [
+    { value: "128.4K", label: t.streams },
+    { value: mockSongs.length.toString(), label: t.totalSongs },
+    { value: "2.1K", label: t.users },
+    { value: "94%", label: "Engagement" },
+  ];
+
+  const actions = [
+    { icon: "upload", label: t.uploadSong, type: "Single", color: "#C9922A" },
+    { icon: "plus", label: t.uploadEP, type: "EP", color: "#FF6B2B" },
+    { icon: "music", label: t.uploadAlbum, type: "Album", color: "#7FD6A0" },
+    { icon: "users", label: t.manageUsers, type: null, color: "#9B8FFF" },
+    { icon: "chart", label: t.analytics, type: null, color: "#6BC5E8" },
+    { icon: "bell", label: t.notifications, type: null, color: "#FFB800" },
+    { icon: "image", label: t.banners, type: null, color: "#FF6B9D" },
+    { icon: "star", label: "Featured", type: null, color: "#C9922A" },
+  ];
+
+  return (
+    <div>
+      <div className="admin-header">
+        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
+          <Icon name="admin" size={22} color="var(--gold2)" />
+          <span className="verified-badge"><Icon name="check" size={9} color="var(--gold2)" /> SUPER ADMIN</span>
+        </div>
+        <div className="admin-title">{t.adminPanel}</div>
+        <div className="admin-subtitle">HABLO · Full platform control</div>
+      </div>
+
+      <div className="stat-cards">
+        {stats.map(s => (
+          <div key={s.label} className="stat-card">
+            <div className="stat-card-value">{s.value}</div>
+            <div className="stat-card-label">{s.label}</div>
+          </div>
+        ))}
+      </div>
+
+      <div style={{ padding: "0 20px 12px" }}>
+        <div style={{ fontSize: 11, color: "var(--grey)", fontWeight: 700, letterSpacing: 2, textTransform: "uppercase", marginBottom: 14 }}>Quick Actions</div>
+      </div>
+
+      <div className="admin-actions">
+        {actions.map(action => (
+          <div key={action.label} className="admin-action-btn" onClick={() => {
+            if (action.type) { setUploadType(action.type); setShowUploadModal(true); }
+            else showToast(`${action.label} — Coming Soon`);
+          }}>
+            <div className="admin-action-icon" style={{ background: `${action.color}22`, border: `1px solid ${action.color}33` }}>
+              <Icon name={action.icon} size={22} color={action.color} />
+            </div>
+            <div className="admin-action-label">{action.label}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* RECENT UPLOADS TABLE */}
+      <div className="section">
+        <div className="section-title" style={{ marginBottom: 16 }}>Recent Uploads</div>
+        {mockSongs.slice(0, 4).map(song => (
+          <div key={song.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderBottom: "1px solid var(--border)" }}>
+            <div style={{ width: 44, height: 44, borderRadius: 10, overflow: "hidden", flexShrink: 0 }}>
+              <img src={song.cover} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+            </div>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 13, fontWeight: 600 }}>{song.title}</div>
+              <div style={{ fontSize: 11, color: "var(--grey)" }}>{song.type} · {(song.streams/1000).toFixed(1)}K streams</div>
+            </div>
+            <button style={{ background: "none", border: "none", cursor: "pointer", padding: 6 }} onClick={() => showToast(`Editing: ${song.title}`)}>
+              <Icon name="image2" size={16} color="var(--grey)" />
+            </button>
+            <button style={{ background: "none", border: "none", cursor: "pointer", padding: 6 }} onClick={() => showToast("Deleted!")}>
+              <Icon name="trash" size={16} color="#FF6B6B" />
+            </button>
+          </div>
+        ))}
+      </div>
+      <div style={{ height: 20 }} />
+    </div>
+  );
+}
+
+// ─── UPLOAD MODAL ─────────────────────────────────────────────────────────────
+function UploadModal({ t, uploadType, onClose, showToast }) {
+  const [title, setTitle] = useState("");
+  const [genre, setGenre] = useState("");
+  const handleSubmit = () => {
+    if (!title) { showToast("Please enter a title", "close"); return; }
+    showToast(`✦ ${uploadType} "${title}" uploaded successfully!`);
+    onClose();
+  };
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal-sheet" onClick={e => e.stopPropagation()}>
+        <div className="modal-handle" />
+        <div className="modal-header">
+          <div className="modal-title">{uploadType === "Single" ? t.uploadSong : uploadType === "EP" ? t.uploadEP : t.uploadAlbum}</div>
+          <button className="icon-btn" onClick={onClose}><Icon name="close" size={18} color="var(--grey)" /></button>
+        </div>
+
+        <div className="form-group">
+          <div className="form-label">{t.uploadCover}</div>
+          <div className="upload-zone">
+            <div className="upload-zone-icon"><Icon name="image" size={28} color="var(--grey)" /></div>
+            <div className="upload-zone-text">Tap to <span>choose image</span></div>
+          </div>
+        </div>
+
+        <div className="form-group">
+          <div className="form-label">{t.uploadTitle}</div>
+          <input className="form-input" placeholder="Enter song title…" value={title} onChange={e => setTitle(e.target.value)} />
+        </div>
+
+        <div className="form-group">
+          <div className="form-label">{t.uploadAudio}</div>
+          <div className="upload-zone">
+            <div className="upload-zone-icon"><Icon name="music" size={28} color="var(--grey)" /></div>
+            <div className="upload-zone-text">Tap to <span>upload audio</span></div>
+          </div>
+        </div>
+
+        <div className="form-group">
+          <div className="form-label">{t.uploadGenre}</div>
+          <select className="form-select" value={genre} onChange={e => setGenre(e.target.value)}>
+            <option value="">Select genre…</option>
+            {["Love Songs","Life Songs","Political","Motivation","Gospel","Sports","Other"].map(g => <option key={g} value={g}>{g}</option>)}
+          </select>
+        </div>
+
+        {uploadType === "Single" && (
+          <div className="form-group">
+            <div className="form-label">{t.uploadLyrics}</div>
+            <textarea className="form-input" rows={4} placeholder="Enter lyrics here…" style={{ resize: "none" }} />
+          </div>
+        )}
+
+        <div className="form-group">
+          <div className="form-label">{t.uploadDate}</div>
+          <input className="form-input" type="date" style={{ colorScheme: "dark" }} />
+        </div>
+
+        <button className="submit-btn" onClick={handleSubmit}>
+          <Icon name="upload" size={18} color="white" /> {t.submit}
+        </button>
+      </div>
+    </div>
+  );
+}
